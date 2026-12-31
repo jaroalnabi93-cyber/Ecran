@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Mon écran</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px 6px 6px;background:#14213d;color:#fff;font-family:"Avenir Next","Helvetica Neue",sans-serif;font-weight:bold}
+.w{float:left;width:25%;height:230px;padding:6px}
+.large{width:50%}
+.in{height:100%;border-radius:18px;padding:14px;overflow:auto;position:relative;-webkit-overflow-scrolling:touch}
+h2{margin:0 0 8px;font-size:17px}
+.gros{font-size:64px;line-height:1.1}
+.moyen{font-size:22px}
+.x{position:absolute;top:6px;right:8px;display:none;background:#fff;color:#c1121f;border:0;border-radius:15px;width:30px;height:30px;font-size:20px;font-weight:bold}
+.edit .x{display:block}
+button.b{font:bold 16px "Avenir Next",sans-serif;border:0;border-radius:12px;padding:10px 14px;margin:6px;background:#fca311;color:#14213d}
+#menu{display:none;clear:both}
+.edit #menu{display:block}
+textarea{width:100%;height:165px;border:0;background:transparent;font:bold 20px "Avenir Next",sans-serif;color:inherit;resize:none}
+table{width:100%;text-align:center;font-size:15px;border-collapse:collapse}
+td{padding:3px}
+.auj{background:#14213d;color:#fff;border-radius:8px}
+img{width:100%;height:100%;border-radius:18px;object-fit:cover}
+</style></head><body>
+<div id="grille"></div>
+<div style="clear:both;text-align:center"><button class="b" id="mod">Modifier mon écran</button></div>
+<div id="menu" style="text-align:center"></div>
+<input type="file" accept="image/*" id="fichier" style="display:none">
+<script>
+var J=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
+var M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+var NOMS={heure:"Heure",meteo:"Météo",jours:"Prochains jours",cal:"Calendrier",note:"Notes",courses:"Courses",compte:"Compte à rebours",photo:"Photo"};
+var COUL={heure:"#e63946",meteo:"#1d70b8",jours:"#2a9d8f",cal:"#f1f1f1",note:"#ffd60a",courses:"#80ed99",compte:"#7b2cbf",photo:"#333"};
+var liste,meteoData=null;
+function lire(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function garder(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){alert("Plus de place pour enregistrer.");}}
+liste=lire("widgets",[{t:"heure"},{t:"meteo"},{t:"cal"},{t:"jours"},{t:"note"},{t:"courses"},{t:"compte"}]);
+function $(i){return document.getElementById(i);}
+function d2(n){return n<10?"0"+n:n;}
+function ciel(c){if(c==0)return"☀️ Dégagé";if(c<3)return"⛅ Nuageux";if(c<50)return"☁️ Couvert";if(c<70)return"🌧 Pluie";if(c<80)return"❄️ Neige";if(c<95)return"🌦 Averses";return"⚡ Orage";}
+function contenu(w,i){
+var d=new Date(),h="<h2>"+NOMS[w.t]+"</h2>",n,k,q;
+if(w.t=="heure")return '<div class="gros" style="font-size:80px;margin-top:20px">'+d2(d.getHours())+":"+d2(d.getMinutes())+'</div><div class="moyen">'+J[d.getDay()]+" "+d.getDate()+" "+M[d.getMonth()]+"</div>";
+if(w.t=="meteo"){if(!meteoData)return h+"Pas encore de météo";var c=meteoData.current_weather;return "<h2>Saint-Pierre-des-Corps</h2><div class='gros'>"+Math.round(c.temperature)+"°</div><div class='moyen'>"+ciel(c.weathercode)+"</div>";}
+if(w.t=="jours"){if(!meteoData)return h+"Pas encore de météo";q=meteoData.daily;for(k=1;k<q.time.length;k++){var p=q.time[k].split("-");h+="<div class='moyen'>"+J[new Date(p[0],p[1]-1,p[2]).getDay()].slice(0,3)+" "+ciel(q.weathercode[k]).split(" ")[0]+" "+Math.round(q.temperature_2m_min[k])+"° / "+Math.round(q.temperature_2m_max[k])+"°</div>";}return h;}
+if(w.t=="cal"){h="<h2>"+M[d.getMonth()]+" "+d.getFullYear()+"</h2><table><tr><td>L<td>M<td>M<td>J<td>V<td>S<td>D<tr>";var deb=(new Date(d.getFullYear(),d.getMonth(),1).getDay()+6)%7,fin=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();for(k=0;k<deb+fin;k++){if(k&&k%7==0)h+="<tr>";n=k-deb+1;h+="<td"+(n==d.getDate()?" class='auj'":"")+">"+(n>0?n:"");}return h+"</table>";}
+if(w.t=="note"||w.t=="courses")return h+'<textarea data-i="'+i+'" placeholder="Touche ici pour écrire"></textarea>';
+if(w.t=="compte"){if(!w.date)return h+'<input type="date" data-d="'+i+'">';var r=Math.ceil((new Date(w.date.replace(/-/g,"/"))-d)/864e5);return "<h2></h2><div class='gros'>"+r+"</div><div class='moyen'>jours restants</div>";}
+return "";}
+function dessiner(){var g=$("grille");g.innerHTML="";liste.forEach(function(w,i){
+var o=document.createElement("div");o.className="w"+(w.t=="heure"||w.t=="photo"?" large":"");
+var c=document.createElement("div");c.className="in";c.style.background=COUL[w.t];if(/note|courses|cal/.test(w.t))c.style.color="#14213d";
+if(w.t=="photo"){c.style.padding="0";var im=document.createElement("img");im.src=w.src;c.appendChild(im);}else c.innerHTML=contenu(w,i);
+if(w.t=="compte"&&w.date)c.getElementsByTagName("h2")[0].textContent=w.nom||"Compte à rebours";
+var x=document.createElement("button");x.className="x";x.textContent="×";x.onclick=function(){liste.splice(i,1);sauver();};c.appendChild(x);o.appendChild(c);g.appendChild(o);
+var t=c.getElementsByTagName("textarea")[0];if(t){t.value=w.texte||"";t.oninput=function(){w.texte=t.value;garder("widgets",liste);};}
+var dt=c.querySelector("[data-d]");if(dt)dt.onchange=function(){if(!dt.value)return;w.date=dt.value;w.nom=prompt("Nom de l'événement ?")||"";sauver();};});}
+function sauver(){garder("widgets",liste);dessiner();}
+Object.keys(NOMS).forEach(function(t){var b=document.createElement("button");b.className="b";b.textContent="+ "+NOMS[t];b.onclick=function(){if(t=="photo"){$("fichier").click();return;}liste.push({t:t});sauver();};$("menu").appendChild(b);});
+$("fichier").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,700/im.width),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);liste.push({t:"photo",src:c.toDataURL("image/jpeg",0.7)});sauver();};im.src=r.result;};r.readAsDataURL(f);this.value="";};
+$("mod").onclick=function(){var e=document.body.className=="edit";document.body.className=e?"":"edit";this.textContent=e?"Modifier mon écran":"Terminé";};
+function meteo(){var x=new XMLHttpRequest();x.open("GET",(location.protocol=="https:"?"https":"http")+"://api.open-meteo.com/v1/forecast?latitude=47.386&longitude=0.72&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis&forecast_days=4");x.onload=function(){try{var r=JSON.parse(x.responseText);if(r.current_weather){meteoData=r;maj();}}catch(e){}};x.send();}
+function maj(){var a=document.activeElement;if(!a||!/TEXTAREA|INPUT/.test(a.tagName))dessiner();}
+var der=new Date().getMinutes();setInterval(function(){var m=new Date().getMinutes();if(m!=der&&document.body.className!="edit"){der=m;maj();}},5000);
+dessiner();meteo();setInterval(meteo,900000);
+</script></body></html>
